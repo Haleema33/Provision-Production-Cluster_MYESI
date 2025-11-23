@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: risk
+  labels:
+    app: risk
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: risk
+  template:
+    metadata:
+      labels:
+        app: risk
+    spec:
+      imagePullSecrets:
+        - name: ghcr-login
+      containers:
+        - name: risk
+          image: ghcr.io/haleema33/risk:prod
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            - name: STRIPE_PUBLISHABLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stripe-secrets
+                  key: STRIPE_PUBLISHABLE_KEY
+            
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secrets
+                  key: JWT_SECRET
+
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_USER
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_PASS
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_HOST
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: risk
+spec:
+  selector:
+    app: risk
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  type: ClusterIP

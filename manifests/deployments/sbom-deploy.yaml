@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sbom
+  labels:
+    app: sbom
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sbom
+  template:
+    metadata:
+      labels:
+        app: sbom
+    spec:
+      imagePullSecrets:
+        - name: ghcr-login
+      containers:
+        - name: sbom
+          image: ghcr.io/haleema33/sbom:prod
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          env:
+            - name: STRIPE_PUBLISHABLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stripe-secrets
+                  key: STRIPE_PUBLISHABLE_KEY
+            
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jwt-secrets
+                  key: JWT_SECRET
+
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_USER
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_PASS
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: db-credentials
+                  key: DB_HOST
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sbom
+spec:
+  selector:
+    app: sbom
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  type: ClusterIP
